@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full bg-slate-950 text-slate-100">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QURNIA! - Pendamping Belajar Adaptif & Try Out</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { 50: '#f5f3ff', 100: '#ede9fe', 500: '#a78bfa', 600: '#8b5cf6', 700: '#7c3aed', 900: '#4c1d95' }
+          },
+          fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] }
+        }
+      }
+    }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+  <style>
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #334155; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fadeIn { animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  </style>
+</head>
+<body class="h-screen overflow-hidden font-sans antialiased flex flex-col bg-slate-950 text-slate-100 selection:bg-brand-500 selection:text-white">
+
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur shrink-0 px-4 py-3 sm:px-6 z-50">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-white flex items-center justify-center shadow-lg shadow-brand-500/10 overflow-hidden border border-slate-700">
+          <img src="QURNIA_LOGO-removebg-preview.png" alt="QURNIA! Logo" class="h-9 w-9 object-contain" onerror="this.src='https://placehold.co/100x100/ffffff/8b5cf6?text=Q'">
+        </div>
+        <div>
+          <h1 class="text-lg font-black tracking-tight bg-gradient-to-r from-white via-slate-100 to-brand-400 bg-clip-text text-transparent flex items-center gap-1">QURNIA!</h1>
+          <p class="text-[10px] text-slate-400 font-medium">Menemanimu belajar kapan pun, di mana pun!</p>
+        </div>
+      </div>
+      
+      <div id="user-profile-badge" class="hidden sm:flex items-center gap-3 bg-slate-800/80 border border-slate-700/50 rounded-full py-1.5 pl-3 pr-4 text-sm">
+        <div class="h-7 w-7 rounded-full bg-brand-600 flex items-center justify-center font-bold text-xs text-white uppercase" id="avatar-initial">U</div>
+        <div>
+          <p class="font-medium text-slate-200" id="badge-name">Nama Pengguna</p>
+          <p class="text-[10px] text-brand-400 font-mono" id="badge-class">Kelas -</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ONBOARDING MODAL -->
+  <div id="onboarding-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md flex items-center justify-center z-[100] px-4 transition-opacity">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+      <div class="absolute -top-24 -right-24 h-48 w-48 bg-brand-600/10 rounded-full blur-3xl"></div>
+      <div class="text-center mb-6">
+        <div class="flex flex-col items-center justify-center gap-2 mb-3">
+          <img src="QURNIA_LOGO-removebg-preview.png" alt="QURNIA! Logo" class="h-24 w-24 object-contain drop-shadow" onerror="this.src='https://placehold.co/150x150/ffffff/8b5cf6?text=QURNIA!'">
+          <h2 class="text-2xl font-black tracking-tight text-white mt-1">QURNIA!</h2>
+        </div>
+        <p class="text-xs text-slate-400 mt-2">Masukkan kredensial identitas belajar Anda untuk memverifikasi lisensi akses aplikasi.</p>
+      </div>
+      <form id="onboarding-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Nama Lengkap</label>
+          <input type="text" id="input-name" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all" placeholder="Masukkan nama lengkap...">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Kelas / Tingkat Pendidikan</label>
+          <input type="text" id="input-class" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all" placeholder="Contoh: XII IPA 1">
+        </div>
+        <div id="unauthorized-message" class="hidden bg-rose-950/60 border border-rose-500/50 rounded-xl p-3 text-center">
+          <p class="text-rose-400 text-xs font-bold uppercase tracking-wider">🚫 Unauthorized Access</p>
+          <p class="text-[11px] text-rose-300 mt-0.5">Verifikasi kelas gagal. Pastikan instansi pendidikan/mitra benar.</p>
+        </div>
+        <button type="submit" class="w-full bg-brand-600 hover:bg-brand-500 text-white font-semibold py-3 rounded-xl transition-all shadow-lg flex items-center justify-center">Verifikasi & Masuk</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- SECURITY WARNING MODAL (Anti-Cheat) -->
+  <div id="security-warning-modal" class="hidden fixed inset-0 bg-rose-950/95 backdrop-blur-md flex items-center justify-center z-[110] px-4 transition-opacity">
+    <div class="bg-slate-900 border border-rose-500/50 rounded-2xl w-full max-w-md p-8 shadow-2xl shadow-rose-900/20 relative overflow-hidden text-center animate-fadeIn">
+      <div class="absolute -top-24 -right-24 h-48 w-48 bg-rose-600/10 rounded-full blur-3xl"></div>
+      <div class="h-16 w-16 bg-rose-500/10 border border-rose-500/20 text-rose-500 rounded-2xl flex items-center justify-center mx-auto mb-4 animate-pulse">
+        <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+      </div>
+      <h2 class="text-xl font-black text-white mb-2">Peringatan Integritas!</h2>
+      <p class="text-sm text-slate-300 font-sans leading-relaxed mb-4">Fokus Anda terdeteksi keluar dari layar pengerjaan Try Out (Tab/Program Bantuan lain). Segera kembali ke layar Utama ujian.</p>
+      <div class="bg-rose-950/50 border border-rose-500/20 rounded-xl p-3 inline-block">
+        <p class="text-xs text-rose-400 font-bold uppercase tracking-wider animate-pulse">Pelanggaran ini dicatat oleh sistem.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col lg:flex-row gap-6 h-[calc(100vh-65px)] overflow-hidden">
+    
+    <!-- LEFT PANEL: Upload & Parameters -->
+    <section class="w-full lg:w-[38%] flex flex-col gap-5 overflow-y-auto h-full pr-1 pb-4 custom-scrollbar shrink-0 relative">
+      
+      <!-- DEFAULT SETUP PANEL -->
+      <div id="left-panel-setup" class="flex flex-col gap-5">
+        <div class="bg-slate-900 border border-slate-800/80 rounded-2xl p-4 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="h-10 w-10 rounded-xl bg-slate-800 flex items-center justify-center font-bold text-brand-400 uppercase border border-slate-700/50" id="profile-card-avatar">Q</div>
+            <div>
+              <h4 class="font-bold text-white text-sm" id="profile-card-name">-</h4>
+              <p class="text-xs text-slate-400" id="profile-card-class">-</p>
+            </div>
+          </div>
+          <button onclick="editProfile()" class="text-xs text-brand-400 hover:text-brand-300 font-semibold transition">Ganti Akun</button>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 relative">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2"><span class="h-6 w-6 rounded-full bg-brand-600/20 text-brand-400 flex items-center justify-center text-xs font-bold">1</span><h3 class="font-bold text-white text-sm">Upload Dokumen Soal</h3></div>
+            <span id="analysis-status" class="text-xs bg-slate-800 text-slate-400 px-2.5 py-1 rounded-full font-medium flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-slate-500"></span> Belum Ada</span>
+          </div>
+          
+          <div class="space-y-3">
+            <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-800 hover:border-brand-500/50 rounded-xl cursor-pointer bg-slate-950 transition group">
+              <div class="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
+                <p class="text-xs font-semibold text-slate-300 group-hover:text-white transition" id="upload-instruction-text">Pilih File PDF / Word</p>
+                <p class="text-[10px] text-slate-500 mt-1">Maks 5 file (Total &lt; 10MB)</p>
+              </div>
+              <input type="file" id="file-soal-input" accept=".pdf,.doc,.docx" multiple class="hidden" onchange="handleMultipleFilesSelected(event)" />
+            </label>
+
+            <div id="file-list-container" class="hidden bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 space-y-2">
+              <div class="flex items-center justify-between"><span class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Daftar Berkas</span><span class="text-[10px] text-brand-400 font-mono" id="upload-status-badge">0 / 5 file</span></div>
+              <div id="file-items-wrapper" class="space-y-1.5 max-h-40 overflow-y-auto custom-scrollbar"></div>
+            </div>
+          </div>
+
+          <div class="mt-4 flex gap-2">
+            <button onclick="loadSampleLocalData()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold py-2.5 rounded-xl border border-slate-700/50 transition">Gunakan Sampel</button>
+            <button onclick="analyzeAllFiles()" id="btn-analyze" class="flex-1 bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition">
+              <span id="btn-analyze-text">Analisis Dokumen</span>
+              <svg class="h-4 w-4 animate-spin hidden" id="analyze-spinner" fill="none" viewBox="0 0 24 24" stroke="currentColor"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <div class="flex items-center gap-2 mb-4"><span class="h-6 w-6 rounded-full bg-brand-600/20 text-brand-400 flex items-center justify-center text-xs font-bold">2</span><h3 class="font-bold text-white text-sm">Parameter Soal Baru</h3></div>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Cakupan Materi</label>
+              <select id="materi-selector" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-500">
+                <option value="all" selected>✨ Materi Acak (Seluruh materi)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Tingkat Kesulitan</label>
+              <div class="grid grid-cols-4 gap-2">
+                <label class="cursor-pointer"><input type="radio" name="difficulty" value="random" checked class="hidden peer"><div class="text-center py-2 text-xs font-medium rounded-xl border border-slate-800 bg-slate-950 text-slate-400 hover:text-white peer-checked:bg-brand-600 peer-checked:text-white transition">Acak</div></label>
+                <label class="cursor-pointer"><input type="radio" name="difficulty" value="mudah" class="hidden peer"><div class="text-center py-2 text-xs font-medium rounded-xl border border-slate-800 bg-slate-950 text-slate-400 hover:text-white peer-checked:bg-emerald-600/80 peer-checked:text-white transition">Mudah</div></label>
+                <label class="cursor-pointer"><input type="radio" name="difficulty" value="menengah" class="hidden peer"><div class="text-center py-2 text-xs font-medium rounded-xl border border-slate-800 bg-slate-950 text-slate-400 hover:text-white peer-checked:bg-amber-600/80 peer-checked:text-white transition">Sedang</div></label>
+                <label class="cursor-pointer"><input type="radio" name="difficulty" value="sulit" class="hidden peer"><div class="text-center py-2 text-xs font-medium rounded-xl border border-slate-800 bg-slate-950 text-slate-400 hover:text-white peer-checked:bg-rose-600/80 peer-checked:text-white transition">Sulit</div></label>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Jenis Soal</label>
+              <div class="space-y-2">
+                <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-800 bg-slate-950 cursor-pointer hover:border-slate-700"><span class="text-xs text-slate-300">Pilihan Ganda (4 Opsi)</span><input type="radio" name="question_type" value="pg4" checked class="text-brand-600 focus:ring-brand-500 bg-slate-800"></label>
+                <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-800 bg-slate-950 cursor-pointer hover:border-slate-700"><span class="text-xs text-slate-300">Pilihan Ganda (5 Opsi)</span><input type="radio" name="question_type" value="pg5" class="text-brand-600 focus:ring-brand-500 bg-slate-800"></label>
+                <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-800 bg-slate-950 cursor-pointer hover:border-slate-700"><span class="text-xs text-slate-300">Isian Singkat Biasa</span><input type="radio" name="question_type" value="isian_biasa" class="text-brand-600 focus:ring-brand-500 bg-slate-800"></label>
+                <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-800 bg-slate-950 cursor-pointer hover:border-slate-700"><div class="flex flex-col"><span class="text-xs text-slate-300">Isian Singkat Numerik</span><span class="text-[9px] text-brand-400">Hasil wajib desimal (1 angka di belakang koma)</span></div><input type="radio" name="question_type" value="isian_numerik" class="text-brand-600 focus:ring-brand-500 bg-slate-800"></label>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Bahasa</label>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="cursor-pointer"><input type="radio" name="language" value="Bahasa Indonesia" checked class="hidden peer"><div class="text-center py-2.5 text-xs font-medium rounded-xl border border-slate-800 bg-slate-950 text-slate-400 hover:text-white peer-checked:bg-brand-600 peer-checked:text-white transition">🇮🇩 ID</div></label>
+                <label class="cursor-pointer"><input type="radio" name="language" value="English" class="hidden peer"><div class="text-center py-2.5 text-xs font-medium rounded-xl border border-slate-800 bg-slate-950 text-slate-400 hover:text-white peer-checked:bg-brand-600 peer-checked:text-white transition">🇬🇧 EN</div></label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRY OUT NAV PANEL -->
+      <div id="left-panel-tryout" class="hidden flex-col gap-5 h-full animate-fadeIn">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex-1 flex flex-col">
+          <div class="flex items-center gap-2 mb-4 shrink-0">
+            <svg class="h-5 w-5 text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+            <h3 class="font-bold text-white text-sm">Navigasi Try Out</h3>
+          </div>
+          
+          <div class="flex-1 overflow-y-auto pr-1 custom-scrollbar">
+            <div id="tryout-nav-grid" class="grid grid-cols-5 gap-2"></div>
+          </div>
+
+          <div class="pt-4 mt-4 border-t border-slate-800 shrink-0">
+            <button onclick="finishTryOutConfirm()" class="w-full bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold py-3 rounded-xl transition shadow-lg shadow-rose-600/10 active:scale-95">Selesaikan Try Out</button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT PANEL: CONTENT -->
+    <section id="right-panel-scroll" class="flex-1 flex flex-col gap-5 h-full overflow-y-auto custom-scrollbar pr-1 pb-4">
+      
+      <!-- MAIN TABS -->
+      <div class="flex flex-wrap border-b border-slate-800 bg-slate-900 p-1 rounded-xl text-xs sm:text-sm shrink-0 gap-1 sticky top-0 z-10">
+        <button onclick="setViewTab('dashboard')" id="view-tab-dashboard" class="flex-1 py-2 text-center font-semibold rounded-lg transition text-slate-400 hover:text-slate-200">Dasbor Analisis</button>
+        <button onclick="setViewTab('practice')" id="view-tab-practice" class="flex-1 py-2 text-center font-semibold rounded-lg transition text-slate-400 hover:text-slate-200">Arena Latihan</button>
+        <button onclick="setViewTab('tryout')" id="view-tab-tryout" class="flex-1 py-2 text-center font-semibold rounded-lg transition text-slate-400 hover:text-slate-200">Mode Try Out</button>
+      </div>
+
+      <!-- DASHBOARD TAB -->
+      <div id="view-container-dashboard" class="hidden flex-col gap-4">
+        <div class="bg-gradient-to-r from-brand-900/30 via-slate-900 to-slate-900 border border-slate-800 rounded-2xl p-6 relative overflow-hidden shrink-0">
+          <h2 class="text-xl font-bold text-white mb-2" id="dash-greeting">Halo, -</h2>
+          <p class="text-sm text-slate-300 max-w-xl font-sans">QURNIA! telah siap menganalisis paket soal Anda. Tinjau rangkuman komparatif otomatis hasil kurasi kurikulum AI di bawah.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 shrink-0">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><span class="text-xs font-semibold text-slate-400 uppercase">Kesulitan Dominan</span><div class="my-3 flex items-baseline gap-2"><span id="dash-difficulty" class="text-2xl font-black text-amber-400">-</span></div></div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5"><span class="text-xs font-semibold text-slate-400 uppercase">Materi Terdeteksi</span><div class="my-3 flex items-baseline gap-2"><span id="dash-topics-count" class="text-2xl font-black text-indigo-400 font-mono">0</span></div><div class="flex flex-wrap gap-1 max-h-16 overflow-y-auto custom-scrollbar" id="dash-topics-list"></div></div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 md:col-span-2 lg:col-span-1"><span class="text-xs font-semibold text-slate-400 uppercase">Gaya Ungkap Soal</span><div class="my-3"><span id="dash-narrative-badge" class="text-xs bg-brand-600/20 text-brand-400 px-2.5 py-1 rounded-full font-semibold inline-block mb-1">-</span></div></div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shrink-0">
+          <h3 class="font-bold text-white text-base mb-3">Rangkuman Komprehensif</h3>
+          <div class="border-t border-slate-800 pt-4 text-sm text-slate-300 font-sans whitespace-pre-wrap" id="dash-detailed-report">Silakan unggah dokumen soal pada panel kiri lalu klik "Analisis Dokumen".</div>
+        </div>
+      </div>
+
+      <!-- PRACTICE ARENA TAB -->
+      <div id="view-container-practice" class="flex flex-col">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl flex flex-col overflow-hidden shadow-xl">
+          <div class="border-b border-slate-800/80 px-4 py-3 sm:px-6 flex items-center justify-between bg-slate-950/40">
+            <div class="flex items-center gap-2"><div class="h-2 w-2 rounded-full bg-brand-500 animate-pulse"></div><span class="text-xs font-bold text-slate-300 tracking-wider font-mono uppercase">Arena Latihan Satuan</span></div>
+            <div class="flex items-center gap-4 text-xs"><span class="font-mono text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20" id="practice-status-badge">STANDBY</span><span class="text-slate-400 font-bold bg-slate-800 px-2.5 py-1 rounded" id="score-counter">Benar: 0 / Total: 0</span></div>
+          </div>
+          <div class="p-5 sm:p-8 space-y-6" id="arena-workspace">
+            <div id="welcome-arena-card" class="max-w-xl mx-auto text-center py-12 space-y-6 animate-fadeIn">
+              <div class="h-20 w-20 rounded-3xl bg-brand-600/15 text-brand-400 flex items-center justify-center mx-auto"><svg class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" /></svg></div>
+              <h3 class="text-lg font-bold text-white">Selamat Datang di Arena Belajar QURNIA!</h3>
+              <p class="text-sm text-slate-400 font-sans">Sistem AI siap mereproduksi soal latihan interaktif satuan secara adaptif berdasarkan materi yang Anda unggah.</p>
+            </div>
+            <div id="active-question-board" class="hidden max-w-2xl mx-auto space-y-6"></div>
+          </div>
+          <div class="px-5 py-4 bg-slate-950/80 border-t border-slate-800/80 flex flex-wrap gap-4">
+            <button onclick="triggerStartExercise()" class="bg-brand-600 hover:bg-brand-500 text-white font-bold py-3 px-6 rounded-xl text-sm transition shadow-lg shadow-brand-500/20 active:scale-95">START SOAL BARU</button>
+            <button onclick="triggerDiscuss()" id="btn-cmd-discuss" disabled class="bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-300 font-bold py-3 px-5 rounded-xl text-sm transition border border-slate-700/50 active:scale-95">PEMBAHASAN</button>
+            <button onclick="triggerSummarize()" id="btn-cmd-summarize" disabled class="bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-300 font-bold py-3 px-5 rounded-xl text-sm transition border border-slate-700/50 active:scale-95">RINGKASAN SESI</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRY OUT TAB -->
+      <div id="view-container-tryout" class="hidden flex-col">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl flex flex-col overflow-hidden shadow-xl relative">
+          
+          <div class="border-b border-slate-800/80 px-4 py-3 sm:px-6 flex items-center justify-between bg-slate-950/40">
+            <div class="flex items-center gap-2"><div class="h-2 w-2 rounded-full bg-cyan-500 animate-pulse"></div><span class="text-xs font-bold text-slate-300 tracking-wider font-mono uppercase">Simulasi Try Out</span></div>
+            <span class="font-mono text-cyan-400 bg-cyan-500/10 px-2.5 py-1 rounded border border-cyan-500/20 text-xs" id="tryout-status-badge">SETUP MODE</span>
+          </div>
+
+          <div class="p-5 sm:p-8" id="tryout-workspace">
+            
+            <div id="tryout-setup-view" class="max-w-xl mx-auto py-10 space-y-8 animate-fadeIn">
+              <div class="text-center space-y-3">
+                <h2 class="text-2xl font-black text-white">Mode Simulasi Try Out</h2>
+                <p class="text-sm text-slate-400 font-sans leading-relaxed">Uji pemahaman secara berkelanjutan. Parameter materi dan kesulitan mengikuti pengaturan di panel kiri Anda saat ini. Sistem <strong class="text-rose-400">Anti-Cheat</strong> akan aktif saat sesi dimulai.</p>
+              </div>
+              <div class="bg-slate-950 border border-slate-800 p-6 rounded-2xl">
+                <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">Pilih Jumlah Soal</h4>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <label class="cursor-pointer"><input type="radio" name="tryout_count" value="5" class="hidden peer"><div class="text-center py-3 text-sm font-bold rounded-xl border border-slate-800 bg-slate-900 text-slate-400 hover:text-white peer-checked:bg-cyan-600 peer-checked:text-white transition">5 Soal</div></label>
+                  <label class="cursor-pointer"><input type="radio" name="tryout_count" value="10" checked class="hidden peer"><div class="text-center py-3 text-sm font-bold rounded-xl border border-slate-800 bg-slate-900 text-slate-400 hover:text-white peer-checked:bg-cyan-600 peer-checked:text-white transition">10 Soal</div></label>
+                  <label class="cursor-pointer"><input type="radio" name="tryout_count" value="15" class="hidden peer"><div class="text-center py-3 text-sm font-bold rounded-xl border border-slate-800 bg-slate-900 text-slate-400 hover:text-white peer-checked:bg-cyan-600 peer-checked:text-white transition">15 Soal</div></label>
+                  <label class="cursor-pointer"><input type="radio" name="tryout_count" value="20" class="hidden peer"><div class="text-center py-3 text-sm font-bold rounded-xl border border-slate-800 bg-slate-900 text-slate-400 hover:text-white peer-checked:bg-cyan-600 peer-checked:text-white transition">20 Soal</div></label>
+                </div>
+                <button onclick="startTryOutProcess()" id="btn-start-tryout" class="w-full mt-6 bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3.5 rounded-xl transition shadow-lg flex items-center justify-center gap-2">
+                  <span id="btn-start-tryout-text">Mulai Kerjakan Try Out</span>
+                  <svg class="h-5 w-5 animate-spin hidden" id="tryout-spinner" fill="none" viewBox="0 0 24 24" stroke="currentColor"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                </button>
+              </div>
+            </div>
+
+            <div id="tryout-active-view" class="hidden max-w-2xl mx-auto flex flex-col space-y-6"></div>
+            <div id="tryout-summary-view" class="hidden max-w-3xl mx-auto space-y-6"></div>
+          </div>
+
+          <div id="tryout-bottom-nav" class="hidden px-5 py-4 bg-slate-950/80 border-t border-slate-800/80 items-center justify-between">
+            <button onclick="navigateTryOut(-1)" id="btn-tryout-prev" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 px-5 rounded-xl text-sm transition">Sebelumnya</button>
+            <button onclick="navigateTryOut(1)" id="btn-tryout-next" class="bg-brand-600 hover:bg-brand-500 text-white font-bold py-2.5 px-5 rounded-xl text-sm transition">Selanjutnya</button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+    const appState = {
+      user: { name: '', class: '' },
+      apiKey: '',
+      uploadedFiles: [],
+      analysis: { analyzed: false, difficulty: 'Menengah', topics: [], style: '-', narrativeStyle: '-', summary: '', context: '' },
+      activeViewTab: 'practice',
+      practice: { status: 'idle', currentQuestion: null, history: [], stats: { correct: 0, incorrect: 0 } },
+      tryout: { isActive: false, numQuestions: 10, questions: [], answers: [], currentIndex: 0, status: 'setup', violations: 0 }
+    };
+
+    const mockQuizPool = {
+      "Bahasa Indonesia": {
+        "Campuran": {
+          "mudah": [
+            { topic_assessed: "Kelistrikan Dasar", difficulty_level: "Mudah", question: "Sebuah baterai memiliki tegangan $12\\text{ V}$. Jika dihubungkan ke resistor $4\\ \\Omega$, hitung arusnya dalam Ampere.", type: "isian_numerik", options: [], correct_answer: "3.0", motivation_correct: "Sempurna!", motivation_incorrect: "Cek Hukum Ohm $V = I \\times R$.", discussion: "Hukum Ohm:\n\n$$I = \\frac{V}{R}$$\n\n$$I = \\frac{12}{4} = 3.0\\text{ A}$$" }
+          ],
+          "menengah": [
+            { topic_assessed: "Desimal Lanjut", difficulty_level: "Menengah", question: "Hasil dari $\\frac{4.2 + 1.8}{2}$ adalah?", type: "isian_numerik", options: [], correct_answer: "3.0", motivation_correct: "Bagus!", motivation_incorrect: "Jumlahkan dulu lalu bagi.", discussion: "$$\\frac{6.0}{2} = 3.0$$" },
+            { topic_assessed: "Analisis Kalimat", difficulty_level: "Menengah", question: "Gaya yang dihasilkan oleh pegas konstan $k=100\\text{ N/m}$ yang direntangkan $0.2\\text{ m}$ adalah...", type: "pg4", options: ["10 N", "20 N", "50 N", "200 N"], correct_answer: "20 N", motivation_correct: "Tepat!", motivation_incorrect: "Ingat $F = k \\times \\Delta x$.", discussion: "$$F = 100 \\times 0.2 = 20\\text{ N}$$" }
+          ],
+          "sulit": [
+            { topic_assessed: "Persamaan Rumit", difficulty_level: "Sulit", question: "Hitung nilai $x$ jika $\\frac{3x}{2} + 5 = 20$.", type: "isian_numerik", options: [], correct_answer: "10.0", motivation_correct: "Jenius!", motivation_incorrect: "Kurangi 5 dulu.", discussion: "$$3x/2 = 15 \\implies 3x = 30 \\implies x = 10$$" }
+          ]
+        }
+      }
+    };
+
+    // --- INTEGRITY ANTI-CHEAT SYSTEM ---
+    let violationTriggered = false;
+
+    function triggerAntiCheat() {
+      if (appState.tryout.status === 'active') {
+        const modal = document.getElementById('security-warning-modal');
+        if (modal.classList.contains('hidden')) {
+          modal.classList.remove('hidden');
+          if (!violationTriggered) {
+            appState.tryout.violations++;
+            violationTriggered = true; 
+          }
+        }
+      }
+    }
+
+    function resolveAntiCheat() {
+      if (appState.tryout.status === 'active') {
+        const modal = document.getElementById('security-warning-modal');
+        if (!modal.classList.contains('hidden')) {
+          modal.classList.add('hidden');
+          violationTriggered = false; 
+        }
+      }
+    }
+
+    // Hanya memicu ketika kursor benar-benar keluar dari Document Window, bukan sekadar ke sidebar
+    document.addEventListener('mouseleave', triggerAntiCheat);
+    document.addEventListener('mouseenter', resolveAntiCheat);
+    
+    // Kehilangan fokus seperti Alt+Tab atau klik aplikasi lain di taskbar
+    window.addEventListener('blur', triggerAntiCheat);
+    window.addEventListener('focus', resolveAntiCheat);
+    
+    // Ganti tab browser
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) triggerAntiCheat();
+      else resolveAntiCheat();
+    });
+
+    // --- ONBOARDING LOGIC ---
+    document.getElementById('onboarding-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const name = document.getElementById('input-name').value.trim();
+      const userClass = document.getElementById('input-class').value.trim();
+      if (!userClass.toLowerCase().includes("pah tsung")) {
+        document.getElementById('unauthorized-message').classList.remove('hidden');
+        return;
+      }
+      document.getElementById('unauthorized-message').classList.add('hidden');
+      appState.user = { name, class: userClass };
+      localStorage.setItem('edugenius_name', name);
+      localStorage.setItem('edugenius_class', userClass);
+      document.getElementById('onboarding-modal').classList.add('hidden');
+      updateProfileUI();
+    });
+
+    function updateProfileUI() {
+      document.getElementById('user-profile-badge').classList.remove('hidden');
+      document.getElementById('badge-name').textContent = appState.user.name;
+      document.getElementById('badge-class').textContent = appState.user.class;
+      document.getElementById('avatar-initial').textContent = appState.user.name.charAt(0).toUpperCase();
+      document.getElementById('profile-card-name').textContent = appState.user.name;
+      document.getElementById('profile-card-class').textContent = appState.user.class;
+      document.getElementById('profile-card-avatar').textContent = appState.user.name.charAt(0).toUpperCase();
+      document.getElementById('dash-greeting').textContent = `Halo, ${appState.user.name}!`;
+    }
+
+    function editProfile() {
+      document.getElementById('input-name').value = appState.user.name;
+      document.getElementById('input-class').value = appState.user.class;
+      document.getElementById('onboarding-modal').classList.remove('hidden');
+    }
+
+    // --- VIEW CONTROLLER ---
+    function setViewTab(tab) {
+      if (appState.tryout.status === 'active' && tab !== 'tryout') {
+        if(!confirm("Anda sedang mengerjakan Try Out. Keluar dari layar ini mungkin merusak fokus Anda. Yakin pindah tab?")) return;
+      }
+      appState.activeViewTab = tab;
+      ['dashboard', 'practice', 'tryout'].forEach(t => {
+        const btn = document.getElementById(`view-tab-${t}`);
+        const view = document.getElementById(`view-container-${t}`);
+        if (t === tab) {
+          btn.className = "flex-1 py-2 text-center font-semibold rounded-lg transition bg-brand-600 text-white shadow-md";
+          view.classList.remove('hidden');
+          view.classList.add('flex');
+        } else {
+          btn.className = "flex-1 py-2 text-center font-semibold rounded-lg transition text-slate-400 hover:text-slate-200";
+          view.classList.add('hidden');
+          view.classList.remove('flex');
+        }
+      });
+      toggleLeftPanel(tab);
+    }
+
+    function toggleLeftPanel(tab) {
+      const setup = document.getElementById('left-panel-setup');
+      const tryoutNav = document.getElementById('left-panel-tryout');
+      if (tab === 'tryout' && appState.tryout.status === 'active') {
+        setup.classList.add('hidden');
+        tryoutNav.classList.remove('hidden');
+        tryoutNav.classList.add('flex');
+      } else {
+        tryoutNav.classList.add('hidden');
+        tryoutNav.classList.remove('flex');
+        setup.classList.remove('hidden');
+      }
+    }
+
+    // --- FILE EXTRACTION LOGIC ---
+    function handleMultipleFilesSelected(event) {
+      const files = Array.from(event.target.files);
+      if (!files.length) return;
+      if (appState.uploadedFiles.length + files.length > 5) { alert(`Maksimal 5 file.`); return; }
+      
+      let totalSizeKB = appState.uploadedFiles.reduce((acc, f) => acc + f.size, 0) / 1024;
+      let newFilesSizeKB = files.reduce((acc, f) => acc + f.size, 0) / 1024;
+      if ((totalSizeKB + newFilesSizeKB) > 10240) { alert(`Ukuran melebihi batas 10 MB.`); return; }
+
+      files.forEach(file => {
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (ext === 'pdf') extractTextFromPDF(file);
+        else if (ext === 'doc' || ext === 'docx') extractTextFromWord(file);
+        else alert(`File ${file.name} tidak didukung.`);
+      });
+    }
+
+    function extractTextFromPDF(file) {
+      const reader = new FileReader();
+      reader.onload = function() {
+        pdfjsLib.getDocument(new Uint8Array(this.result)).promise.then(pdf => {
+          let countPromises = [];
+          for (let i = 1; i <= Math.min(pdf.numPages, 10); i++) {
+            countPromises.push(pdf.getPage(i).then(page => page.getTextContent().then(tc => tc.items.map(item => item.str).join(' '))));
+          }
+          Promise.all(countPromises).then(texts => addFileToState(file.name, file.size, 'PDF', texts.join('\n')));
+        });
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function extractTextFromWord(file) {
+      const reader = new FileReader();
+      reader.onload = e => mammoth.extractRawText({ arrayBuffer: e.target.result }).then(res => addFileToState(file.name, file.size, 'Word', res.value));
+      reader.readAsArrayBuffer(file);
+    }
+
+    function addFileToState(name, size, type, text) {
+      appState.uploadedFiles.push({ name, size, type, textContent: text });
+      updateUploadedFilesUI();
+    }
+
+    function removeFileFromState(index) {
+      appState.uploadedFiles.splice(index, 1);
+      updateUploadedFilesUI();
+    }
+
+    function updateUploadedFilesUI() {
+      const container = document.getElementById('file-list-container');
+      const wrapper = document.getElementById('file-items-wrapper');
+      if (!appState.uploadedFiles.length) { container.classList.add('hidden'); return; }
+      
+      container.classList.remove('hidden');
+      wrapper.innerHTML = '';
+      let totalSize = 0;
+      appState.uploadedFiles.forEach((f, i) => {
+        totalSize += f.size;
+        wrapper.innerHTML += `
+          <div class="flex items-center justify-between bg-slate-900 border border-slate-800 p-2 rounded-lg text-xs animate-fadeIn">
+            <div class="flex items-center gap-2 truncate max-w-[80%]">
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${f.type === 'PDF' ? 'bg-rose-500/10 text-rose-400' : 'bg-blue-500/10 text-blue-400'}">${f.type}</span>
+              <p class="text-slate-300 truncate font-mono">${f.name}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] text-slate-500">${(f.size / 1024).toFixed(0)} KB</span>
+              <button onclick="removeFileFromState(${i})" class="text-rose-400 hover:text-rose-300 shrink-0"><svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
+            </div>
+          </div>`;
+      });
+      document.getElementById('upload-status-badge').textContent = `${appState.uploadedFiles.length} / 5 file (${(totalSize / 1024 / 1024).toFixed(2)} MB)`;
+    }
+
+    function loadSampleLocalData() {
+      appState.uploadedFiles = [];
+      addFileToState('Soal_Fisika.pdf', 1230000, 'PDF', `Hambatan $R_1 = 5.2\\ \\Omega$ dan $R_2 = 10.4\\ \\Omega$. Jelaskan mitokondria. Terjemahkan 'Kita harus menjaga lingkungan'.`);
+    }
+
+    // --- AI ANALYSIS LOGIC ---
+    async function analyzeAllFiles() {
+      if (!appState.uploadedFiles.length) { alert("Unggah file terlebih dahulu."); return; }
+      const btn = document.getElementById('btn-analyze');
+      btn.disabled = true; document.getElementById('analyze-spinner').classList.remove('hidden'); document.getElementById('btn-analyze-text').textContent = "Menganalisis...";
+
+      const compiledContext = appState.uploadedFiles.map(f => `--- BERKAS: ${f.name} ---\n${f.textContent}`).join('\n\n');
+      const userPrompt = `Analisis konten file ini. Output skema JSON mentah (tanpa backticks/markdown):\n{"difficultyLevel": "Menengah", "topics": ["Topik1", "Topik2"], "style": "Gaya", "narrativeStyle": "Narasi", "summary": "Ringkasan", "context": "Abstraksi konten mentah"}\n\nKONTEN:\n${compiledContext}`;
+
+      try {
+        const payload = { contents: [{ parts: [{ text: userPrompt }] }], generationConfig: { responseMimeType: "application/json" } };
+        const data = await callGeminiAPI(payload);
+        const textResult = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        const analysisObj = JSON.parse(textResult.replace(/```json/gi, '').replace(/```/g, '').trim());
+
+        appState.analysis = { analyzed: true, difficulty: analysisObj.difficultyLevel || 'Menengah', topics: analysisObj.topics || [], style: analysisObj.style || '-', narrativeStyle: analysisObj.narrativeStyle || '-', summary: analysisObj.summary || '', context: compiledContext };
+        updateDashboardAndParameters();
+        
+        document.getElementById('analysis-status').className = "text-xs bg-emerald-500/10 text-emerald-400 px-2.5 py-1 rounded-full font-medium flex items-center gap-1 border border-emerald-500/20";
+        document.getElementById('analysis-status').innerHTML = `<span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span> Bank Soal Aktif`;
+        setViewTab('dashboard');
+      } catch (err) {
+        console.error("Analysis Error:", err);
+        setTimeout(() => {
+          appState.analysis = { analyzed: true, difficulty: 'Menengah', topics: ["Kelistrikan", "Fisika", "Biologi"], style: 'Formal', narrativeStyle: 'Kompustasi', summary: "Simulasi dari sampel.", context: compiledContext };
+          updateDashboardAndParameters();
+          setViewTab('dashboard');
+        }, 1000);
+      } finally {
+        btn.disabled = false; document.getElementById('analyze-spinner').classList.add('hidden'); document.getElementById('btn-analyze-text').textContent = "Analisis Dokumen";
+      }
+    }
+
+    function updateDashboardAndParameters() {
+      const selector = document.getElementById('materi-selector');
+      selector.innerHTML = '<option value="all">✨ Materi Acak (Seluruh materi)</option>';
+      appState.analysis.topics.forEach(t => selector.innerHTML += `<option value="${t}">📚 ${t}</option>`);
+      document.getElementById('dash-difficulty').textContent = appState.analysis.difficulty;
+      document.getElementById('dash-topics-count').textContent = appState.analysis.topics.length;
+      document.getElementById('dash-topics-list').innerHTML = appState.analysis.topics.map(t => `<span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-md">${t}</span>`).join('');
+      document.getElementById('dash-narrative-badge').textContent = appState.analysis.style;
+      document.getElementById('dash-detailed-report').textContent = appState.analysis.summary;
+    }
+
+    // --- ARENA LATIHAN SATUAN LOGIC ---
+    async function triggerStartExercise() {
+      document.getElementById('welcome-arena-card').classList.add('hidden');
+      const activeBoard = document.getElementById('active-question-board');
+      activeBoard.classList.remove('hidden');
+      activeBoard.innerHTML = `<div class="text-center py-12 font-mono text-xs text-slate-400">Meracik soal baru secara adaptif...</div>`;
+      appState.practice.status = 'generating';
+      
+      let rawDiff = document.querySelector('input[name="difficulty"]:checked').value;
+      if(rawDiff === 'random') rawDiff = ['mudah', 'menengah', 'sulit'][Math.floor(Math.random() * 3)];
+
+      const type = document.querySelector('input[name="question_type"]:checked').value;
+      const lang = document.querySelector('input[name="language"]:checked').value;
+      const topic = document.getElementById('materi-selector').value;
+      const ctx = appState.analysis.context || "Buat soal fisika/matematika acak.";
+      const topInst = topic === "all" ? "Acak" : topic;
+
+      const promptUser = `Gunakan materi:\n"${ctx}"\nBuat 1 soal baru. Topik: ${topInst}. Kesulitan: ${rawDiff}. Tipe: ${type}. Bahasa: ${lang}. Output JSON raw tanpa markdown.\nSkema: {"topic_assessed":"...", "difficulty_level":"${rawDiff.toUpperCase()}", "question":"...", "type":"${type}", "options":["A..."], "correct_answer":"...", "discussion":"$$...$$"}`;
+
+      try {
+        const data = await callGeminiAPI({ contents: [{ parts: [{ text: promptUser }] }], generationConfig: { responseMimeType: "application/json" } });
+        const questionObj = JSON.parse(data.candidates[0].content.parts[0].text.replace(/```json/gi, '').replace(/```/g, '').trim());
+        appState.practice.currentQuestion = questionObj;
+        appState.practice.status = 'answering';
+        displayQuestionToBoard(questionObj);
+      } catch (err) {
+        setTimeout(() => {
+          const q = mockQuizPool["Bahasa Indonesia"]["Campuran"]["menengah"][0];
+          q.difficulty_level = rawDiff; q.type = type.includes('pg') ? 'pg4' : 'isian_numerik';
+          appState.practice.currentQuestion = JSON.parse(JSON.stringify(q));
+          appState.practice.status = 'answering';
+          displayQuestionToBoard(appState.practice.currentQuestion);
+        }, 800);
+      }
+    }
+
+    function displayQuestionToBoard(q) {
+      document.getElementById('practice-status-badge').textContent = "PRACTICING";
+      const activeBoard = document.getElementById('active-question-board');
+      
+      let answersHTML = "";
+      if(q.type.includes('pg')) {
+        answersHTML = `<div class="grid grid-cols-1 gap-2.5">` + q.options.map((opt, i) => `<button onclick="submitAnswer(${i})" class="w-full text-left p-4 rounded-xl border border-slate-800 bg-slate-950/60 hover:bg-slate-800 text-slate-300 text-sm flex gap-3"><span class="h-6 w-6 shrink-0 rounded bg-brand-600/15 text-brand-400 font-bold flex items-center justify-center">${String.fromCharCode(65 + i)}</span><span class="pt-0.5">${opt}</span></button>`).join('') + `</div>`;
+      } else {
+        answersHTML = `<div class="flex gap-2"><input type="text" id="user-text-answer" onkeyup="if(event.key==='Enter') submitAnswer(this.value)" class="flex-1 bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-xl px-4 py-3 text-sm text-white"><button onclick="submitAnswer(document.getElementById('user-text-answer').value)" class="bg-brand-600 hover:bg-brand-500 px-5 rounded-xl font-bold text-sm">KIRIM</button></div>`;
+      }
+
+      activeBoard.innerHTML = `
+        <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl space-y-4">
+          <div class="flex justify-between border-b border-slate-800 pb-3 gap-3">
+            <div class="flex gap-2 items-center"><span class="text-[10px] text-brand-400 font-bold">SOAL LATIHAN</span><span class="text-[9px] bg-slate-800 px-2 py-0.5 rounded font-bold uppercase">${(q.difficulty_level || 'Menengah')}</span></div>
+            <span class="text-[10px] text-slate-400 font-mono">Topik: <span class="text-slate-300">${q.topic_assessed}</span></span>
+          </div>
+          <p class="text-white text-base font-medium whitespace-pre-wrap">${q.question}</p>
+          <div class="pt-2">${answersHTML}</div>
+          <div id="feedback-card-placeholder"></div>
+        </div>
+      `;
+      triggerMathRender(activeBoard);
+      document.getElementById('btn-cmd-discuss').disabled = true; document.getElementById('btn-cmd-summarize').disabled = false;
+    }
+
+    function submitAnswer(input) {
+      if(input === undefined || input === null || appState.practice.status !== 'answering') return;
+      const q = appState.practice.currentQuestion;
+      
+      let ansText = "";
+      let isCorrect = false;
+      
+      if (q.type.includes('pg')) {
+        const idx = parseInt(input);
+        ansText = q.options[idx];
+        const userLetter = String.fromCharCode(65 + idx);
+        const correctTarget = q.correct_answer.trim();
+        
+        // Pengecekan super ketat (Menangani jika AI mengeluarkan abjad atau mengeluarkan string utuh)
+        if (correctTarget.toUpperCase() === userLetter) isCorrect = true;
+        else if (correctTarget === ansText) isCorrect = true;
+        else if (correctTarget.includes(ansText) || ansText.includes(correctTarget)) isCorrect = true;
+        else if (correctTarget.startsWith(userLetter + ".") || correctTarget.startsWith(userLetter + ")")) isCorrect = true;
+      } else {
+        ansText = String(input).trim();
+        const parsedUser = parseFloat(ansText.replace(',', '.'));
+        const parsedCorrect = parseFloat(q.correct_answer.replace(',', '.'));
+        if (!isNaN(parsedUser) && !isNaN(parsedCorrect)) {
+          isCorrect = Math.abs(parsedUser - parsedCorrect) < 0.05;
+        } else {
+          isCorrect = ansText.toLowerCase() === q.correct_answer.toLowerCase().trim();
+        }
+      }
+
+      const feedbackPlaceholder = document.getElementById('feedback-card-placeholder');
+
+      if (isCorrect) {
+        appState.practice.stats.correct++;
+        appState.practice.history.push({ q, ans: ansText, isCorrect });
+        document.getElementById('score-counter').textContent = `Benar: ${appState.practice.stats.correct} / Total: ${appState.practice.stats.correct + appState.practice.stats.incorrect}`;
+        
+        feedbackPlaceholder.innerHTML = `<div class="mt-4 p-4 rounded-xl border bg-emerald-950/20 border-emerald-500/30 text-emerald-400 text-xs font-bold animate-fadeIn">JAWABAN TEPAT<p class="text-slate-300 font-normal mt-2">Jawaban Anda: ${ansText}</p><p class="text-emerald-300/80 font-normal italic mt-2">"${q.motivation_correct || 'Luar biasa, analisis Anda mutlak benar!'}"</p></div>`;
+        appState.practice.status = 'answered'; 
+        document.getElementById('btn-cmd-discuss').disabled = false;
+      } else {
+        appState.practice.stats.incorrect++;
+        document.getElementById('score-counter').textContent = `Benar: ${appState.practice.stats.correct} / Total: ${appState.practice.stats.correct + appState.practice.stats.incorrect}`;
+        
+        // Membiarkan status 'answering' agar user bisa mencoba kembali memilih opsi, TETAPI tombol pembahasan diaktifkan
+        feedbackPlaceholder.innerHTML = `<div class="mt-4 p-4 rounded-xl border bg-rose-950/20 border-rose-500/30 text-rose-400 text-xs font-bold animate-fadeIn">JAWABAN KURANG TEPAT<p class="text-slate-300 font-normal mt-2">Jawaban Anda: ${ansText}</p><p class="text-rose-300/80 font-normal italic mt-2">"${q.motivation_incorrect || 'Jangan menyerah! Coba teliti kembali angka dan persamaannya.'}"</p><p class="text-amber-400 font-medium mt-2">Silakan pilih opsi lain yang lebih tepat, atau klik tombol Pembahasan.</p></div>`;
+        document.getElementById('btn-cmd-discuss').disabled = false;
+      }
+
+      // Memaksa rendering ulang LaTeX pada placeholder agar rumus di Jawaban tampil sempurna
+      triggerMathRender(feedbackPlaceholder);
+      setTimeout(() => document.getElementById('right-panel-scroll').scrollTo({ top: 9999, behavior: 'smooth' }), 50);
+    }
+
+    function triggerDiscuss() {
+      const q = appState.practice.currentQuestion;
+      const div = document.createElement('div');
+      div.className = "bg-indigo-950/10 border border-indigo-500/20 p-5 rounded-2xl mt-4 animate-fadeIn";
+      div.innerHTML = `<div class="flex justify-between border-b border-indigo-500/20 pb-2 mb-2"><div class="text-[10px] text-indigo-400 font-bold">PEMBAHASAN</div><div class="text-xs text-brand-300">Kunci: ${q.correct_answer}</div></div><div class="text-slate-300 text-sm whitespace-pre-wrap">${q.discussion}</div>`;
+      document.getElementById('feedback-card-placeholder').appendChild(div);
+      triggerMathRender(div); 
+      
+      document.getElementById('btn-cmd-discuss').disabled = true;
+      appState.practice.status = 'answered'; // Mengunci input jawaban setelah melihat pembahasan
+      
+      setTimeout(() => document.getElementById('right-panel-scroll').scrollTo({ top: 9999, behavior: 'smooth' }), 50);
+    }
+
+    function triggerSummarize() { alert("Sesi selesai."); }
+
+    // --- TRY OUT MODE LOGIC ---
+    async function startTryOutProcess() {
+      if (!appState.analysis.analyzed) {
+         alert("Silakan unggah dan analisis dokumen soal Anda terlebih dahulu pada panel pengaturan sebelum memulai Try Out.");
+         setViewTab('dashboard');
+         return;
+      }
+
+      const count = parseInt(document.querySelector('input[name="tryout_count"]:checked').value);
+      appState.tryout.numQuestions = count;
+      appState.tryout.status = 'generating';
+      
+      document.getElementById('btn-start-tryout').disabled = true;
+      document.getElementById('tryout-spinner').classList.remove('hidden');
+      document.getElementById('btn-start-tryout-text').textContent = "Membangun Paket Try Out AI...";
+
+      let rawDiff = document.querySelector('input[name="difficulty"]:checked').value;
+      const type = document.querySelector('input[name="question_type"]:checked').value;
+      const language = document.querySelector('input[name="language"]:checked').value;
+      const selectedMateri = document.getElementById('materi-selector').value;
+      const context = appState.analysis.context || "Tidak ada acuan khusus.";
+
+      let materiInstruction = selectedMateri === "all" ? "Gunakan seluruh materi acuan secara acak." : `Fokuskan soal KHUSUS pada topik: "${selectedMateri}".`;
+      
+      // LOGIKA DISTRIBUSI KESULITAN ACAK (25% Mudah, 50% Menengah, 25% Sulit)
+      let diffInstruction = "";
+      if (rawDiff === 'random') {
+        const numMudah = Math.round(count * 0.25);
+        const numSulit = Math.round(count * 0.25);
+        const numMenengah = count - numMudah - numSulit;
+        let expectedDifficulties = [];
+        for(let i=0; i<numMudah; i++) expectedDifficulties.push("Mudah");
+        for(let i=0; i<numMenengah; i++) expectedDifficulties.push("Menengah");
+        for(let i=0; i<numSulit; i++) expectedDifficulties.push("Sulit");
+        expectedDifficulties.sort(() => Math.random() - 0.5);
+        diffInstruction = `Berikan komposisi kesulitan berurutan persis seperti array ini: ${JSON.stringify(expectedDifficulties)}`;
+      } else {
+        diffInstruction = `Tingkat kesulitan SELURUH soal WAJIB konstan: ${rawDiff.toUpperCase()}`;
+      }
+
+      const promptSystem = `Anda adalah mesin pembuat soal ujian Try Out CBT QURNIA!. Tugas Anda memformulasikan TEPAT ${count} SOAL baru berdasarkan dokumen acuan pengguna.`;
+    const promptUser = `Gunakan basis materi berikut:\n"${context}"\n\nATURAN REPRODUKSI WAJIB:\n1. Topik materi: ${materiInstruction}\n2. Tingkat kesulitan & Distribusi: ${diffInstruction}\n3. Tipe soal dominan: ${type}\n4. Bahasa: ${language}\n5. FORMAT LATEX SANGAT WAJIB: Seluruh angka, variabel, dan rumus fisika/matematika pada SOAL dan PEMBAHASAN WAJIB dibungkus $...$ (inline math) atau $$...$$ (block math). JANGAN tulis rumus dengan teks biasa!\n6. FORMAT PEMBAHASAN: Bagian "discussion" WAJIB dijabarkan langkah-demi-langkah, dipisah dengan baris baru ganda (\\n\\n), dan setiap baris perhitungan/persamaan WAJIB diletakkan di tengah menggunakan block math $$...$$.\n7. Output WAJIB berupa ARRAY OF JSON (\`[{}, {}]\`) mentah berisi tepat ${count} elemen soal.\n\nSkema Elemen JSON dalam Array:\n{\n  "topic_assessed": "Sub-materi spesifik",\n  "difficulty_level": "Mudah/Menengah/Sulit",\n  "question": "Kalimat pertanyaan lengkap dengan format LaTeX...",\n  "type": "pg4/pg5/isian_biasa/isian_numerik",\n  "options": ["Opsi 1...", "Opsi 2..."], \n  "correct_answer": "Jawaban benar (Teks murni)",\n  "discussion": "Contoh: Langkah 1:\\n\\n$$ F = m \\times a $$\\n\\nLangkah 2..."\n}`;
+
+    try {
+      const payload = {
+        contents: [{ parts: [{ text: promptUser }] }],
+        systemInstruction: { parts: [{ text: promptSystem }] },
+        generationConfig: { responseMimeType: "application/json" }
+      };
+
+      const response = await callGeminiAPI(payload);
+      const textResult = response.candidates?.[0]?.content?.parts?.[0]?.text;
+      const cleanedText = textResult.replace(/```json/gi, '').replace(/```/g, '').trim();
+      const questionsArray = JSON.parse(cleanedText);
+
+      if (!Array.isArray(questionsArray) || questionsArray.length === 0) {
+        throw new Error("AI tidak merespon dalam format Array soal yang diminta.");
+      }
+
+      appState.tryout.questions = questionsArray;
+      appState.tryout.numQuestions = questionsArray.length;
+      appState.tryout.answers = new Array(questionsArray.length).fill(null);
+      
+      launchTryOutUI();
+    } catch (err) {
+      console.error("AI TryOut Error:", err);
+      setTimeout(() => {
+        appState.tryout.questions = [];
+        appState.tryout.answers = new Array(count).fill(null);
+        for(let i=0; i<count; i++) {
+           let clone = JSON.parse(JSON.stringify(mockQuizPool["Bahasa Indonesia"]["Campuran"]["menengah"][0]));
+           clone.difficulty_level = rawDiff === 'random' ? ['mudah', 'menengah', 'sulit'][Math.floor(Math.random()*3)] : rawDiff;
+           appState.tryout.questions.push(clone);
+        }
+        launchTryOutUI();
+      }, 1500);
+    }
+  }
+
+  function launchTryOutUI() {
+      appState.tryout.status = 'active';
+      appState.tryout.currentIndex = 0;
+      document.getElementById('btn-start-tryout').disabled = false; document.getElementById('tryout-spinner').classList.add('hidden');
+      document.getElementById('tryout-setup-view').classList.add('hidden');
+      document.getElementById('tryout-active-view').classList.remove('hidden');
+      document.getElementById('tryout-bottom-nav').classList.remove('hidden');
+      document.getElementById('tryout-bottom-nav').classList.add('flex');
+      toggleLeftPanel('tryout'); renderTryOutNav(); renderTryOutQuestion();
+    }
+
+    function renderTryOutNav() {
+      const grid = document.getElementById('tryout-nav-grid');
+      grid.innerHTML = '';
+      appState.tryout.questions.forEach((_, i) => {
+        const isAnswered = appState.tryout.answers[i] !== null;
+        let classes = `h-10 w-full rounded-xl text-xs font-bold transition flex items-center justify-center ${appState.tryout.currentIndex === i ? 'ring-2 ring-white ' : ''} ${isAnswered ? 'bg-brand-600 text-white' : 'bg-slate-800 text-slate-400'}`;
+        grid.innerHTML += `<button onclick="jumpTryOut(${i})" class="${classes}">${i+1}</button>`;
+      });
+      document.getElementById('tryout-status-badge').textContent = `ACTIVE [${appState.tryout.answers.filter(a=>a).length}/${appState.tryout.numQuestions}]`;
+    }
+
+    function jumpTryOut(idx) {
+      appState.tryout.currentIndex = idx; renderTryOutNav(); renderTryOutQuestion();
+      setTimeout(() => document.getElementById('right-panel-scroll').scrollTo({ top: 0, behavior: 'smooth' }), 50);
+    }
+    function navigateTryOut(dir) {
+      const next = appState.tryout.currentIndex + dir;
+      if(next >= 0 && next < appState.tryout.numQuestions) jumpTryOut(next);
+    }
+
+    function renderTryOutQuestion() {
+      const q = appState.tryout.questions[appState.tryout.currentIndex];
+      const activeAns = appState.tryout.answers[appState.tryout.currentIndex];
+      const view = document.getElementById('tryout-active-view');
+      
+      let answersHTML = "";
+      if(q.type.includes('pg')) {
+        answersHTML = `<div class="grid grid-cols-1 gap-3">` + q.options.map((opt, i) => {
+          const isSelected = activeAns === opt;
+          return `<button onclick="selectTryOutAnswer(${i})" class="w-full text-left p-4 rounded-xl border ${isSelected ? 'border-brand-500 bg-brand-900/20 text-white' : 'border-slate-800 bg-slate-950/60 text-slate-300'} text-sm flex gap-3 transition"><span class="h-6 w-6 shrink-0 rounded flex items-center justify-center font-bold text-xs ${isSelected ? 'bg-brand-500 text-white' : 'bg-slate-800'}">${String.fromCharCode(65 + i)}</span><span class="pt-0.5 whitespace-pre-wrap">${opt}</span></button>`;
+        }).join('') + `</div>`;
+      } else {
+        answersHTML = `<input type="text" onchange="selectTryOutAnswer(this.value)" onkeyup="if(event.key==='Enter') selectTryOutAnswer(this.value)" value="${activeAns || ''}" class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-xl px-4 py-3 text-sm text-white">`;
+      }
+
+      view.innerHTML = `
+        <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl flex flex-col animate-fadeIn">
+          <div class="flex justify-between border-b border-slate-800 pb-3 mb-5">
+            <div class="flex items-center gap-2"><span class="text-[10px] text-brand-400 font-bold">SOAL NO. ${appState.tryout.currentIndex + 1}</span><span class="text-[9px] bg-slate-800 px-2 py-0.5 rounded font-bold uppercase">${(q.difficulty_level || 'M').toUpperCase()}</span></div>
+            <span class="text-[9px] text-slate-500 uppercase">${q.topic_assessed}</span>
+          </div>
+          <p class="text-white text-base font-medium whitespace-pre-wrap mb-4">${q.question}</p>
+          <div class="pt-2 border-t border-slate-800/50 mt-4">${answersHTML}</div>
+        </div>`;
+      triggerMathRender(view);
+      document.getElementById('btn-tryout-prev').disabled = appState.tryout.currentIndex === 0;
+      document.getElementById('btn-tryout-next').disabled = appState.tryout.currentIndex === appState.tryout.numQuestions - 1;
+    }
+
+    function selectTryOutAnswer(input) {
+      if(input === undefined || input === null) return;
+      const q = appState.tryout.questions[appState.tryout.currentIndex];
+      let ansText = "";
+      
+      if (q.type.includes('pg')) ansText = q.options[parseInt(input)];
+      else ansText = String(input).trim();
+      
+      if(!ansText) return;
+      appState.tryout.answers[appState.tryout.currentIndex] = ansText;
+      renderTryOutNav(); renderTryOutQuestion();
+    }
+
+    function finishTryOutConfirm() {
+    const answeredCount = appState.tryout.answers.filter(a => a !== null).length;
+    if(answeredCount < appState.tryout.numQuestions) {
+      if(!confirm(`Anda baru menjawab ${answeredCount}/${appState.tryout.numQuestions}. Akhiri Try Out?`)) return;
+    }
+    generateTryOutSummary();
+  }
+
+  function generateTryOutSummary() {
+    appState.tryout.status = 'summary';
+    document.getElementById('tryout-active-view').classList.add('hidden');
+    document.getElementById('tryout-bottom-nav').classList.add('hidden');
+    const summaryView = document.getElementById('tryout-summary-view');
+    summaryView.classList.remove('hidden');
+
+    let correctCount = 0; 
+    let listHTML = "";
+    
+    appState.tryout.questions.forEach((q, i) => {
+      const userAns = appState.tryout.answers[i] || "-";
+      let isCorrect = false;
+
+      // Evaluasi Super Ketat Mode Try Out
+      if (q.type.includes('pg')) {
+        const correctTarget = q.correct_answer.trim();
+        const optIdx = q.options.indexOf(userAns);
+        const userLetter = optIdx >= 0 ? String.fromCharCode(65 + optIdx) : '';
+        
+        if (userLetter && correctTarget.toUpperCase() === userLetter) isCorrect = true;
+        else if (correctTarget === userAns) isCorrect = true;
+        else if (correctTarget.includes(userAns) || userAns.includes(correctTarget)) isCorrect = true;
+        else if (userLetter && (correctTarget.startsWith(userLetter + ".") || correctTarget.startsWith(userLetter + ")"))) isCorrect = true;
+      } else {
+        const parsedUser = parseFloat(userAns.replace(',', '.'));
+        const parsedCorrect = parseFloat(q.correct_answer.replace(',', '.'));
+        if (!isNaN(parsedUser) && !isNaN(parsedCorrect)) {
+          isCorrect = Math.abs(parsedUser - parsedCorrect) < 0.05;
+        } else {
+          isCorrect = userAns.toLowerCase() === q.correct_answer.toLowerCase().trim();
+        }
+      }
+
+      if(isCorrect) correctCount++;
+      
+      const badge = isCorrect 
+        ? `<span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded text-[10px] font-bold">BENAR</span>`
+        : `<span class="bg-rose-500/20 text-rose-400 border border-rose-500/30 px-2 py-0.5 rounded text-[10px] font-bold">SALAH</span>`;
+
+      listHTML += `
+        <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden mb-3">
+          <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:bg-slate-800/50 transition" onclick="toggleDiscussion('disc-${i}')">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-[10px] font-bold text-slate-500 font-mono">SOAL ${i+1}</span>
+                ${badge}
+              </div>
+              <p class="text-xs text-slate-300 line-clamp-1">${q.question}</p>
+            </div>
+            <div class="text-[10px] font-mono shrink-0 sm:text-right">
+              <p class="text-slate-400">Jawab: <span class="text-white">${userAns}</span></p>
+              <p class="text-brand-400">Kunci: ${q.correct_answer}</p>
+            </div>
+          </div>
+          
+          <div id="disc-${i}" class="hidden bg-slate-950 p-4 border-t border-slate-800 text-sm space-y-3">
+            <p class="text-white font-medium whitespace-pre-wrap">${q.question}</p>
+            <div class="bg-indigo-900/10 border border-indigo-500/20 rounded-xl p-4 text-slate-300 whitespace-pre-wrap">
+              <div class="text-[10px] font-bold text-indigo-400 mb-2 border-b border-indigo-500/20 pb-1">PEMBAHASAN</div>
+              ${q.discussion}
+            </div>
+          </div>
+        </div>
+      `;
+    });
+
+    const percentage = Math.round((correctCount / appState.tryout.numQuestions) * 100);
+
+    summaryView.innerHTML = `
+      <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl text-center space-y-4 animate-fadeIn mb-6">
+        <span class="text-[10px] text-brand-400 font-extrabold uppercase tracking-widest font-mono">HASIL TRY OUT</span>
+        <div class="flex justify-center items-end gap-2">
+          <span class="text-5xl font-black text-white">${percentage}</span><span class="text-xl text-slate-500 mb-1">%</span>
+        </div>
+        <div class="flex justify-center gap-6 text-xs font-mono pt-4 border-t border-slate-800">
+          <div class="text-slate-400">Total: <span class="text-white font-bold">${appState.tryout.numQuestions}</span></div>
+          <div class="text-emerald-400">Benar: <span class="font-bold">${correctCount}</span></div>
+          <div class="text-rose-400">Salah: <span class="font-bold">${appState.tryout.numQuestions - correctCount}</span></div>
+        </div>
+      </div>
+      <div class="space-y-3">
+        <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider pl-1">Rincian Jawaban (Klik baris untuk pembahasan)</h4>
+        ${listHTML}
+      </div>
+      <div class="pt-4 text-center pb-4 mt-4">
+        <button onclick="resetTryOut()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 px-8 rounded-xl transition text-sm">Tutup Evaluasi & Kembali ke Setup</button>
+      </div>
+    `;
+
+    document.getElementById('tryout-status-badge').textContent = `FINISHED [${percentage}%]`;
+    toggleLeftPanel('dashboard'); 
+    triggerMathRender(summaryView);
+
+    setTimeout(() => {
+      const rightPanel = document.getElementById('right-panel-scroll');
+      if(rightPanel) rightPanel.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 50);
+  }
+
+  window.toggleDiscussion = function(id) {
+      const el = document.getElementById(id);
+      if(el.classList.contains('hidden')) {
+        el.classList.remove('hidden');
+        triggerMathRender(el); // Memastikan ulang KaTeX ter-render sempurna saat div dimunculkan
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
+    function resetTryOut() {
+      appState.tryout.status = 'setup';
+      document.getElementById('tryout-summary-view').classList.add('hidden');
+      document.getElementById('tryout-setup-view').classList.remove('hidden');
+      document.getElementById('tryout-status-badge').textContent = "SETUP MODE";
+    }
+
+    function triggerMathRender(element) {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(element, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });
+      }
+    }
+
+    // --- API CLIENT ---
+    async function callGeminiAPI(payload) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${appState.apiKey || ""}`;
+      let retries = 5, delay = 1000;
+      for (let i = 0; i < retries; i++) {
+        try {
+          const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+          if (res.ok) return await res.json();
+          if (res.status === 429 || res.status >= 500) { await new Promise(r => setTimeout(r, delay)); delay *= 2; continue; }
+          throw new Error(`API error: ${res.status}`);
+        } catch (e) { if (i === retries - 1) throw e; await new Promise(r => setTimeout(r, delay)); delay *= 2; }
+      }
+    }
+
+    window.onload = function() {
+      const savedName = localStorage.getItem('edugenius_name');
+      const savedClass = localStorage.getItem('edugenius_class');
+      if (savedName && savedClass) {
+        appState.user = { name: savedName, class: savedClass };
+        document.getElementById('onboarding-modal').classList.add('hidden');
+        updateProfileUI();
+      }
+      setViewTab('practice');
+    };
+  </script>
+</body>
+</html>
